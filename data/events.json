@@ -103,8 +103,8 @@
     "semester": "26-2",
     "date": "2026-11-27",
     "title": "정모6",
-    "startTime": "20시 00분",
-    "endTime": "20시 30분",
+    "startTime": "20:00",
+    "endTime": "20:30",
     "location": "무은재 308호"
   },
   {
@@ -112,7 +112,7 @@
     "semester": "26-2",
     "date": "2026-11-28",
     "title": "홈커밍",
-    "startTime": "20시 00분",
+    "startTime": "20:00",
     "endTime": "",
     "location": "대회의실 (동방에서 장비 옮기기부터 시작)"
   },
@@ -121,7 +121,7 @@
     "semester": "26-2",
     "date": "2026-12-03",
     "title": "정기 1차 리허설",
-    "startTime": "20시 00분",
+    "startTime": "20:00",
     "endTime": "",
     "location": "4층홀"
   },
@@ -130,7 +130,7 @@
     "semester": "26-2",
     "date": "2026-12-04",
     "title": "정모7",
-    "startTime": "20시 00분",
+    "startTime": "20:00",
     "endTime": "",
     "location": "무은재 308호"
   },
@@ -139,7 +139,7 @@
     "semester": "26-2",
     "date": "2026-12-06",
     "title": "정기 2차 리허설",
-    "startTime": "20시 00분",
+    "startTime": "20:00",
     "endTime": "",
     "location": "4층홀"
   },
@@ -148,7 +148,7 @@
     "semester": "26-2",
     "date": "2026-12-10",
     "title": "정기 직전 리허설",
-    "startTime": "20시 00분",
+    "startTime": "20:00",
     "endTime": "",
     "location": "지곡회관 버거킹 소무대"
   },
@@ -157,7 +157,7 @@
     "semester": "26-2",
     "date": "2026-12-11",
     "title": "정기 공연",
-    "startTime": "20시 00분",
+    "startTime": "20:00",
     "endTime": "",
     "location": "지곡회관 버거킹 소무대"
   },
@@ -166,8 +166,9 @@
     "semester": "26-2",
     "date": "2026-12-11",
     "title": "종강총회",
-    "startTime": "정기공연 직후",
+    "startTime": "",
     "endTime": "",
-    "location": "무은재 308호"
+    "location": "무은재 308호",
+    "notes": "정기공연 직후"
   }
 ]
