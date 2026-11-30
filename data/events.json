@@ -148,7 +148,7 @@
     "semester": "26-2",
     "date": "2026-12-10",
     "title": "정기 직전 리허설",
-    "startTime": "20:00",
+    "startTime": "20:30",
     "endTime": "",
     "location": "지곡회관 버거킹 소무대"
   },
@@ -157,9 +157,10 @@
     "semester": "26-2",
     "date": "2026-12-11",
     "title": "정기 공연",
-    "startTime": "20:00",
+    "startTime": "20:30",
     "endTime": "",
-    "location": "지곡회관 버거킹 소무대"
+    "location": "지곡회관 버거킹 소무대",
+    "notes": "세팅은 8시부터 바로 시작"
   },
   {
     "id": "schedule-19",
