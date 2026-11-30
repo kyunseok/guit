@@ -1,4 +1,4 @@
-import { availableSlots } from './availability.js';
+import { initializeTimeSelection } from './timetable-selection.js';
 const DAY = 86400000;
 const OFFSET = 9 * 3600000;
 const dateText = time => new Date(time + OFFSET).toISOString().slice(0, 10);
@@ -29,10 +29,11 @@ export function initializeTimetable(onChange, onSelect, isDaily = () => false, o
   const $ = id => document.getElementById(id);
   const date = $('reservation-date'), table = $('reservation-timetable');
   const mobile = window.matchMedia('(max-width: 767px)');
+  const compact = window.matchMedia('(max-width: 1050px)');
   let previousRange = '', savedScroll = 0;
-  let clockTimer = null;
+  let clockTimer = null, selection = null;
   date.value = dateText(Date.now());
-  const daily = () => mobile.matches || isDaily();
+  const daily = () => compact.matches || isDaily();
   const range = () => timetableRange(date.value, daily());
   function updatePeriod() {
     const current = range();
@@ -56,16 +57,22 @@ export function initializeTimetable(onChange, onSelect, isDaily = () => false, o
   $('reservation-today').addEventListener('click', () => { date.value = dateText(Date.now()); change(); });
   date.addEventListener('change', change);
   mobile.addEventListener('change', change);
+  compact.addEventListener('change', change);
   updatePeriod();
   return {
     range,
     updatePeriod,
+    dismissSelection() { selection?.destroy(); selection = null; window.clearInterval(clockTimer); },
     clear() {
+      selection?.destroy();
+      selection = null;
       window.clearInterval(clockTimer);
       if (table.childElementCount) savedScroll = table.scrollTop;
       table.replaceChildren();
     },
     render(rows) {
+      selection?.destroy();
+      selection = null;
       window.clearInterval(clockTimer);
       const current = range();
       if (!current) return;
@@ -89,7 +96,6 @@ export function initializeTimetable(onChange, onSelect, isDaily = () => false, o
       }
       body.append(axis);
       const segments = timetableSegments(rows, current);
-      const available = timetableSegments(availableSlots(rows, current), current);
       segments.forEach((bookings, day) => {
         const timestamp = new Date(current.from).getTime() + day * DAY;
         const heading = document.createElement('span');
@@ -98,19 +104,7 @@ export function initializeTimetable(onChange, onSelect, isDaily = () => false, o
         header.append(heading);
         const column = document.createElement('div');
         column.className = 'timetable-day';
-        for (const item of available[day]) {
-          const slot = document.createElement('button');
-          slot.type = 'button';
-          slot.dataset.startsAt = item.row.starts_at;
-          slot.className = 'timetable-available';
-          slot.style.top = (item.start / 1440 * 100) + '%';
-          slot.style.height = ((item.end - item.start) / 1440 * 100) + '%';
-          const time = clockLabel.format(new Date(item.row.starts_at)) + '–' + clockLabel.format(new Date(item.row.ends_at));
-          slot.textContent = time + '\n예약 가능';
-          slot.setAttribute('aria-label', dayLabel.format(new Date(item.row.starts_at)) + ' ' + time + ' 예약하기');
-          slot.addEventListener('click', () => onBook(item.row));
-          column.append(slot);
-        }
+        column.dataset.midnight = String(timestamp);
         for (const item of bookings) {
           const block = document.createElement('button');
           const { row } = item;
@@ -119,10 +113,10 @@ export function initializeTimetable(onChange, onSelect, isDaily = () => false, o
           block.style.top = (item.start / 1440 * 100) + '%';
           block.style.height = ((item.end - item.start) / 1440 * 100) + '%';
           const time = clockLabel.format(new Date(row.starts_at)) + '–' + clockLabel.format(new Date(row.ends_at));
-          block.textContent = time + '\n' + row.purpose;
+          block.textContent = row.purpose;
           if (row.is_fixed) {
             block.classList.add('fixed');
-            block.textContent = time + '\n고정 · ' + row.user_name;
+            block.textContent = row.user_name;
           }
           const description = dayLabel.format(new Date(row.starts_at)) + ' ' + time + ' ' + row.purpose + ', 사용자 ' + (row.user_name || '미입력') + ', ' + row.people + '명';
           block.setAttribute('aria-label', (row.is_fixed ? '고정 일정, ' : '') + description);
@@ -138,6 +132,7 @@ export function initializeTimetable(onChange, onSelect, isDaily = () => false, o
         body.append(column);
       });
       table.append(header, body);
+      selection = initializeTimeSelection(table, current, rows, onBook);
       const updateClock = () => {
         const now = Date.now();
         for (const line of table.querySelectorAll('.timetable-now')) {
@@ -146,7 +141,7 @@ export function initializeTimetable(onChange, onSelect, isDaily = () => false, o
           line.style.top = ((now - midnight) / DAY * 100) + '%';
           line.setAttribute('aria-label', '현재 시각 ' + clockLabel.format(new Date(now)));
         }
-        for (const slot of table.querySelectorAll('.timetable-available')) slot.disabled = Date.parse(slot.dataset.startsAt) <= now;
+        selection?.update();
       };
       updateClock();
       clockTimer = window.setInterval(updateClock, 60000);
@@ -157,7 +152,7 @@ export function initializeTimetable(onChange, onSelect, isDaily = () => false, o
         return local.getUTCHours() * 60 + local.getUTCMinutes();
       });
       const firstMinute = starts.length ? Math.min(...starts) : 9 * 60;
-      table.scrollTop = key === previousRange ? scroll : Math.max(0, firstMinute / 60 * 56 - 28);
+      table.scrollTop = key === previousRange ? scroll : Math.max(0, firstMinute / 1440 * (body.offsetHeight || 1536) - 32);
       previousRange = key;
     }
   };
