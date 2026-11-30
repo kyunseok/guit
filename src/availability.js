@@ -1,26 +1,28 @@
-const MINUTE = 60000;
+const STEP = 30 * 60000;
 const DAY = 86400000;
 
 export function availableSlots(rows, range, now = Date.now()) {
   const from = Date.parse(range.from), to = Date.parse(range.to);
-  const occupied = rows.map(row => [Date.parse(row.starts_at), Date.parse(row.ends_at)]).sort((a, b) => a[0] - b[0]);
+  const occupied = rows.map(row => [Date.parse(row.starts_at), Date.parse(row.ends_at)]);
   const slots = [];
   for (let midnight = from; midnight < to; midnight += DAY) {
-    const limit = Math.min(midnight + DAY, to);
-    let cursor = Math.max(midnight, Math.ceil((now + MINUTE) / (30 * MINUTE)) * 30 * MINUTE);
-    const addGap = end => {
-      while (cursor < end) {
-        const next = Math.min(end, cursor + 60 * MINUTE);
-        if (next - cursor >= 30 * MINUTE) slots.push({ starts_at: new Date(cursor).toISOString(), ends_at: new Date(next).toISOString() });
-        cursor = next;
-      }
-    };
-    for (const [start, end] of occupied) {
-      if (end <= cursor || start >= limit) continue;
-      addGap(Math.min(start, limit));
-      cursor = Math.max(cursor, end);
+    for (let start = midnight; start + STEP <= Math.min(midnight + DAY, to); start += STEP) {
+      const end = start + STEP;
+      if (start <= now || occupied.some(([a, b]) => start < b && end > a)) continue;
+      slots.push({ starts_at: new Date(start).toISOString(), ends_at: new Date(end).toISOString() });
     }
-    addGap(limit);
   }
   return slots;
+}
+
+export function selectedInterval(slots, anchor, target) {
+  if (!slots.has(anchor)) return null;
+  const direction = target < anchor ? -1 : 1;
+  let edge = anchor;
+  for (let count = 1; count < 4 && edge !== target; count++) {
+    const next = edge + direction;
+    if (!slots.has(next)) break;
+    edge = next;
+  }
+  return { start: Math.min(anchor, edge), end: Math.max(anchor, edge) + 1 };
 }

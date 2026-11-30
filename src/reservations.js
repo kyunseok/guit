@@ -294,7 +294,7 @@ export function initializeReservations(getApi) {
     show(value, tab) {
       const next = tab === 'list' ? 'list' : 'book';
       const entering = value && (!visible || selected !== next);
-      if (!value || selected !== next) { request++; if (dialog.open) dialog.close(); }
+      if (!value || selected !== next) { request++; timetable.dismissSelection(); if (dialog.open) dialog.close(); }
       visible = value;
       selected = next;
       $('reservation-book-panel').hidden = next !== 'book';

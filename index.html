@@ -136,10 +136,14 @@
             </div>
             <p id="reservation-period" class="muted"></p>
           <div id="reservation-timetable-panel">
-            <p class="reservation-legend"><span>일반 예약</span><span class="fixed-legend">고정 일정</span><span class="available-legend">예약 가능</span></p>
-            <p class="muted timetable-help">빈 시간대를 누르면 예약 날짜와 시간이 입력됩니다.</p>
+            <p class="reservation-legend"><span>일반 예약</span><span class="fixed-legend">고정 일정</span></p>
+            <p class="muted timetable-help">빈 칸을 드래그해 선택하세요 · 30분 단위 · 최대 2시간<span class="timetable-touch-help">왼쪽 시간 눈금을 밀면 스크롤할 수 있어요.</span></p>
             <output id="reservation-timetable-status" aria-live="polite"></output>
-            <div id="reservation-timetable" class="reservation-timetable" aria-label="예약 시간표"></div>
+            <output id="timetable-selection-status" class="sr-only" aria-live="polite"></output>
+            <div class="timetable-stage">
+              <div id="reservation-timetable" class="reservation-timetable" aria-label="예약 시간표"></div>
+              <aside id="timetable-selection-actions" class="timetable-selection-actions" aria-label="선택한 시간 예약" hidden></aside>
+            </div>
           </div>
           <dialog id="reservation-detail" aria-labelledby="reservation-detail-title">
             <div class="reservation-detail-header"><h3 id="reservation-detail-title">예약 상세</h3><button id="reservation-detail-close" type="button" aria-label="예약 상세 닫기">닫기</button></div>
