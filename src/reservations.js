@@ -1,3 +1,4 @@
+import { initializeReservationTimeInputs } from "./reservation-time-inputs.js";
 import { initializeTimetable } from "./timetable.js";
 import { HOUR, koreaInput, koreaTime, koreaMonthRange, reservationTimes, reservationValues, reservationsOverlap } from "./reservation-rules.js";
 
@@ -7,9 +8,23 @@ export function initializeReservations(getApi) {
   const start = $('reservation-start'), end = $('reservation-end'), month = $('reservation-month');
   const submit = $('reservation-submit');
   const bookDate = $('reservation-book-date');
+  const syncTimeInputs = initializeReservationTimeInputs();
   let display = 'timetable';
+  const snapshotCache = new Map();
+  let renderedKey = '', renderedSignature = '';
   const dialog = $('reservation-detail');
   $('reservation-detail-close').addEventListener('click', () => dialog.close());
+  let backdropPressed = false;
+  function outsideDialog(event) {
+    const rect = dialog.getBoundingClientRect();
+    return event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom);
+  }
+  dialog.addEventListener('pointerdown', event => { backdropPressed = outsideDialog(event); });
+  dialog.addEventListener('pointercancel', () => { backdropPressed = false; });
+  dialog.addEventListener('click', event => {
+    if (backdropPressed && outsideDialog(event)) dialog.close();
+    backdropPressed = false;
+  });
   const timetable = initializeTimetable(() => { if (display !== 'list') void refresh(); }, openDetail, () => display === 'day', bookSlot);
 
   function bookSlot(row) {
@@ -29,6 +44,7 @@ export function initializeReservations(getApi) {
   }
 
   function openDetail(row) {
+    backdropPressed = false;
     $('reservation-detail-content').replaceChildren(createCard(row, 'detail'));
     dialog.showModal();
   }
@@ -42,6 +58,7 @@ export function initializeReservations(getApi) {
   }
 
   function limits() {
+    syncTimeInputs();
     bookDate.min = koreaInput().slice(0, 10);
     const hint = $('reservation-time-help');
     try {
@@ -169,6 +186,7 @@ export function initializeReservations(getApi) {
       try {
         const result = await getApi().reservationCancel(row.id, value);
         if (result === 'cancelled' || result === 'already_cancelled') {
+          invalidateSnapshots(row.id);
           password.value = '';
           note('reservation-list-status', '예약이 취소되었습니다.', 'success');
           if (dialog.open) dialog.close();
@@ -195,25 +213,53 @@ export function initializeReservations(getApi) {
     card.append(action, cancelForm, message);
   }
 
+  function paintSnapshot(key, snapshot) {
+    const viewKey = display + ':' + key;
+    if (renderedKey === viewKey && renderedSignature === snapshot.signature) return;
+    if (display === 'timetable') timetable.render(snapshot.rows);
+    else render(snapshot.rows);
+    renderedKey = viewKey;
+    renderedSignature = snapshot.signature;
+  }
+
+  function invalidateSnapshots(cancelledId) {
+    request++;
+    if (!cancelledId) { snapshotCache.clear(); renderedKey = ''; return; }
+    for (const [key, snapshot] of snapshotCache) {
+      const rows = snapshot.rows.filter(row => row.id !== cancelledId);
+      snapshotCache.set(key, { rows, signature: JSON.stringify(rows) });
+    }
+  }
+
   async function refresh() {
     if (!visible || selected !== 'list' || !getApi()) return;
     const current = ++request;
-    const target = display === 'timetable' ? 'reservation-timetable-status' : 'reservation-list';
+    const target = display === 'timetable' ? 'reservation-timetable-status' : 'reservation-list-status';
     const range = display === 'list' ? koreaMonthRange(month.value) : timetable.range();
-    if (display === 'timetable') timetable.clear();
     if (!range) { note(target, '조회할 날짜를 선택해 주세요.'); return; }
-    note(target, '예약 현황을 불러오는 중입니다.');
+    const key = range.from + ':' + range.to;
+    const cached = snapshotCache.get(key);
+    if (cached) {
+      paintSnapshot(key, cached);
+      $(target).replaceChildren();
+    } else {
+      if (display === 'timetable') timetable.clear();
+      else $('reservation-list').replaceChildren();
+      renderedKey = '';
+      note(target, '예약 현황을 불러오는 중입니다.');
+    }
     try {
       const [bookings, fixed] = await Promise.all([getApi().reservationsList(range.from, range.to), getApi().fixedReservationsList(range.from, range.to)]);
-      const rows = [...bookings, ...fixed].sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
-      if (current !== request || !visible) return;
-      if (display === 'timetable') {
-        $(target).replaceChildren();
-        if (!rows.length) note(target, '이 기간에는 등록된 예약이 없습니다.');
-        timetable.render(rows);
-      } else render(rows);
+      const rows = [...bookings, ...fixed].sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at) || String(a.id).localeCompare(String(b.id)));
+      if (current !== request || !visible || selected !== 'list') return;
+      const snapshot = { rows, signature: JSON.stringify(rows) };
+      snapshotCache.set(key, snapshot);
+      if (snapshotCache.size > 32) snapshotCache.delete(snapshotCache.keys().next().value);
+      paintSnapshot(key, snapshot);
+      $(target).replaceChildren();
     } catch {
-      if (current === request && visible) note(target, '예약 현황을 불러오지 못했습니다. 새로고침을 눌러 다시 확인해 주세요.', 'error');
+      if (current !== request || !visible) return;
+      note(target, cached ? '최신 예약 현황을 불러오지 못해 이전 내용을 표시합니다. 새로고침해 주세요.' : '예약 현황을 불러오지 못했습니다. 새로고침을 눌러 다시 확인해 주세요.', 'error');
     }
   }
 
@@ -266,6 +312,7 @@ export function initializeReservations(getApi) {
     note('reservation-status', '예약을 확인하고 있습니다.');
     try {
       await getApi().reservationSubmit({ id, ...values });
+      invalidateSnapshots();
       pending = null;
       $('reservation-prefill').hidden = true;
       note('reservation-status', '예약이 완료되었습니다.', 'success');
@@ -298,6 +345,7 @@ export function initializeReservations(getApi) {
       visible = value;
       selected = next;
       $('reservation-book-panel').hidden = next !== 'book';
+      $('reservation-check-link').hidden = next !== 'book';
       $('reservation-list-panel').hidden = next !== 'list';
       $('reservation-title').textContent = next === 'list' ? '예약 현황' : '동방(4층홀) 예약';
       for (const link of $('reservation-nav').querySelectorAll('a')) {

@@ -90,9 +90,11 @@
         <div id="schedule-27-1" class="semester-panel" hidden><h2>27-1학기 일정 달력</h2><div id="calendar-container-27-1" aria-live="polite"></div></div>
       </section>
       <section id="room-reservation" class="view" aria-labelledby="reservation-title" hidden>
-        <h2 id="reservation-title">동방(4층홀) 예약</h2>
+        <div class="reservation-heading">
+          <h2 id="reservation-title">동방(4층홀) 예약</h2>
+          <a id="reservation-check-link" class="reservation-check-link" href="#room-reservation/list">예약 현황에서 빈 시간 확인</a>
+        </div>
         <div id="reservation-book-panel" class="reservation-panel">
-          <a class="reservation-check-link" href="#room-reservation/list">예약 현황에서 빈 시간 확인</a>
           <output id="reservation-prefill" class="notice" hidden></output>
           <form id="reservation-form">
             <fieldset id="reservation-fields" disabled>
@@ -106,8 +108,24 @@
               <label for="reservation-people">사용 인원</label><input id="reservation-people" name="people" type="number" inputmode="numeric" min="1" max="2147483647" step="1" value="1" required>
               <label for="reservation-book-date">예약 날짜</label><input id="reservation-book-date" name="date" type="date" required>
               <div class="reservation-time-fields">
-                <div><label for="reservation-start">시작 시각</label><input id="reservation-start" name="start" type="time" step="60" required></div>
-                <div><label for="reservation-end">종료 시각</label><input id="reservation-end" name="end" type="time" step="60" aria-describedby="reservation-time-help" required></div>
+                <div>
+                  <label for="reservation-start-hour">시작 시각</label>
+                  <div class="reservation-clock-picker">
+                    <select id="reservation-start-hour" aria-label="시작 시각 시 (24시간제)" aria-describedby="reservation-time-help" required></select>
+                    <span aria-hidden="true">:</span>
+                    <select id="reservation-start-minute" aria-label="시작 시각 분" aria-describedby="reservation-time-help" required></select>
+                  </div>
+                  <input id="reservation-start" name="start" type="hidden">
+                </div>
+                <div>
+                  <label for="reservation-end-hour">종료 시각</label>
+                  <div class="reservation-clock-picker">
+                    <select id="reservation-end-hour" aria-label="종료 시각 시 (24시간제)" aria-describedby="reservation-time-help" required></select>
+                    <span aria-hidden="true">:</span>
+                    <select id="reservation-end-minute" aria-label="종료 시각 분" aria-describedby="reservation-time-help" required></select>
+                  </div>
+                  <input id="reservation-end" name="end" type="hidden">
+                </div>
               </div>
               <output id="reservation-time-help" class="muted" aria-live="polite"></output>
               <label for="reservation-password">비밀번호(선택)</label><input id="reservation-password" name="password" type="password" maxlength="128" autocomplete="new-password" aria-describedby="reservation-password-help">
@@ -119,8 +137,8 @@
         </div>
         <div id="reservation-list-panel" class="reservation-panel" hidden>
           <div class="reservation-view-options" aria-label="예약 현황 보기 방식">
-            <button id="reservation-view-day" type="button" aria-pressed="false">일별 목록</button>
             <button id="reservation-view-timetable" type="button" aria-pressed="true">시간표</button>
+            <button id="reservation-view-day" type="button" aria-pressed="false">일별 목록</button>
             <button id="reservation-view-list" type="button" aria-pressed="false">월별 목록</button>
             <button id="reservation-refresh" type="button">새로고침</button>
           </div>
@@ -137,7 +155,7 @@
             <p id="reservation-period" class="muted"></p>
           <div id="reservation-timetable-panel">
             <p class="reservation-legend"><span>일반 예약</span><span class="fixed-legend">고정 일정</span></p>
-            <p class="muted timetable-help">빈 칸을 드래그해 선택하세요 · 30분 단위 · 최대 2시간<span class="timetable-touch-help">왼쪽 시간 눈금을 밀면 스크롤할 수 있어요.</span></p>
+            <p class="muted timetable-help">빈 칸을 드래그해 선택할 수 있음 (1회 최대 2시간)<span class="timetable-touch-help">왼쪽 시간 눈금을 밀어 스크롤할 수 있습니다</span></p>
             <output id="reservation-timetable-status" aria-live="polite"></output>
             <output id="timetable-selection-status" class="sr-only" aria-live="polite"></output>
             <div class="timetable-stage">

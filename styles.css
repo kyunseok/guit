@@ -494,3 +494,24 @@ button:hover:not(:disabled), .download-link:hover { background: var(--soft); col
   .timetable-day { background: repeating-linear-gradient(to bottom, transparent 0, transparent 43px, #eee 43px, #eee 44px, transparent 44px, transparent 87px, #d8d2cc 87px, #d8d2cc 88px); }
   .timetable-book-mobile { min-height: 40px; padding: 8px 12px; }
 }
+
+.reservation-clock-picker { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; }
+.reservation-clock-picker select { font-variant-numeric: tabular-nums; padding-left: 10px; padding-right: 28px; background-position: right 8px center; }
+.reservation-clock-picker > span { color: var(--muted); }
+.timetable-booking-user, .timetable-booking-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.timetable-booking-user { font-weight: 650; }
+.timetable-booking-meta { margin-top: 2px; font-size: .75rem; font-weight: 400; }
+.timetable-day .timetable-booking.compact { padding: 2px 4px; font-size: .75rem; line-height: 1.1; }
+.timetable-booking.compact .timetable-booking-meta { margin-top: 1px; }
+@media (max-width: 520px) {
+  .reservation-time-fields { grid-template-columns: 1fr; }
+}
+
+.reservation-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 20px; }
+.reservation-heading h2 { margin: 0; }
+.reservation-heading .reservation-check-link { margin: 0; min-height: 0; }
+.timetable-day .timetable-slot[aria-pressed="true"]:focus { outline: none; box-shadow: none; }
+@media (max-width: 767px) {
+  .timetable-header, .timetable-body { grid-template-columns: 76px repeat(var(--day-count), minmax(0, 1fr)); }
+  .timetable-axis span { right: 12px; }
+}

@@ -215,6 +215,7 @@ export function initializeTimeSelection(table, range, rows, onBook) {
   update();
   return {
     update,
+    reset,
     destroy() { reset(); events.abort(); host.replaceChildren(); }
   };
 }

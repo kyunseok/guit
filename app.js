@@ -18,9 +18,9 @@ const navigation = initializeNavigation({ reservations, performances });
 
 async function initialize() {
   navigation.show();
-  const contentTask = jsonFile("data/content.json").then(content => {
+  const contentTask = Promise.all([jsonFile("data/content.json"), jsonFile("data/events.json").catch(() => [])]).then(([content, events]) => {
     renderContent(content);
-    performances.render(content.performances || []);
+    performances.render(content.performances || [], events);
     navigation.show();
   }).catch(() => {
     $("introduction").textContent = "내용을 불러올 수 없습니다. 페이지를 새로고침해 주세요.";
