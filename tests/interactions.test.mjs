@@ -22,11 +22,27 @@ const api = { reservationsList: async(from, to) => { calls.push(['list', from, t
 const controller = initializeReservations(() => api);
 controller.show(true, 'list'); controller.connect(); await tick();
 assert.equal($('reservation-view-timetable').getAttribute('aria-pressed'), 'true');
+assert.equal($('reservation-start').type, 'hidden');
+for (const name of ['start', 'end']) {
+  assert.deepEqual([...$('reservation-' + name + '-hour').options].map(option => option.value), Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '0')));
+  assert.deepEqual([...$('reservation-' + name + '-minute').options].map(option => option.value), ['00', '10', '20', '30', '40', '50']);
+}
 $('reservation-view-day').click(); await tick();
 assert.equal(Date.parse(calls[0][2]) - Date.parse(calls[0][1]), 86400000);
 assert.equal(document.querySelectorAll('.reservation-summary').length, 1);
 document.querySelector('.reservation-summary').click();
 assert.equal($('reservation-detail').open, true);
+$('reservation-detail').getBoundingClientRect = () => ({ left: 100, right: 400, top: 100, bottom: 400 });
+const backdrop = (type, x) => $('reservation-detail').dispatchEvent(new window.MouseEvent(type, { bubbles: true, clientX: x, clientY: x }));
+backdrop('pointerdown', 150); backdrop('click', 150);
+assert.equal($('reservation-detail').open, true);
+backdrop('pointerdown', 150); backdrop('click', 50);
+assert.equal($('reservation-detail').open, true);
+backdrop('pointerdown', 50); backdrop('pointercancel', 50); backdrop('click', 50);
+assert.equal($('reservation-detail').open, true);
+backdrop('pointerdown', 50); backdrop('click', 50);
+assert.equal($('reservation-detail').open, false);
+document.querySelector('.reservation-summary').click();
 document.querySelector('.reservation-cancel').click();
 assert.equal(calls.some(call => call[0] === 'cancel'), false);
 const pwd = document.querySelector('.reservation-cancel-form input');
@@ -65,6 +81,16 @@ assert.equal($('reservation-user').value, '입력 유지');
 assert.equal($('reservation-purpose').value, '합주연습');
 assert.equal(calls.filter(call => call[0] === 'submit').length, 0);
 controller.show(true, 'book');
+assert.equal($('reservation-start-hour').value, '00');
+assert.equal($('reservation-start-minute').value, '00');
+assert.equal($('reservation-end-minute').value, '30');
+for (const [id, value] of [['start-hour', '23'], ['start-minute', '50'], ['end-hour', '00'], ['end-minute', '10']]) {
+  $('reservation-' + id).value = value;
+  $('reservation-' + id).dispatchEvent(new window.Event('change', { bubbles: true }));
+}
+assert.equal($('reservation-start').value, '23:50');
+assert.equal($('reservation-end').value, '00:10');
+assert.match($('reservation-time-help').textContent, /다음 날 01\/01 종료 · 20분 이용/);
 $('reservation-book-date').value='2099-12-31'; $('reservation-start').value='23:30'; $('reservation-end').value='00:30';
 $('reservation-end').dispatchEvent(new window.Event('change'));
 assert.match($('reservation-time-help').textContent, /다음 날 01\/01 종료/);

@@ -32,7 +32,8 @@ test('mouse and touch drags select half hours without submitting, preserve detai
   };
   assert.equal(cells.length, 48);
   assert.ok(cells.every(cell => cell.textContent === ''));
-  assert.equal(document.querySelector('.timetable-booking').textContent, '기타교실 1조');
+  assert.equal(document.querySelector('.timetable-booking-user').textContent, '기타교실 1조');
+  assert.equal(document.querySelector('.timetable-booking-meta').textContent, '6명 · 기타교실');
   assert.equal(cells[40].disabled, true);
   drag(37, 38);
   assert.equal(booked.length, 0);

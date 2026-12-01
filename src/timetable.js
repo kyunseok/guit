@@ -62,7 +62,7 @@ export function initializeTimetable(onChange, onSelect, isDaily = () => false, o
   return {
     range,
     updatePeriod,
-    dismissSelection() { selection?.destroy(); selection = null; window.clearInterval(clockTimer); },
+    dismissSelection() { selection?.reset(); },
     clear() {
       selection?.destroy();
       selection = null;
@@ -113,11 +113,15 @@ export function initializeTimetable(onChange, onSelect, isDaily = () => false, o
           block.style.top = (item.start / 1440 * 100) + '%';
           block.style.height = ((item.end - item.start) / 1440 * 100) + '%';
           const time = clockLabel.format(new Date(row.starts_at)) + '–' + clockLabel.format(new Date(row.ends_at));
-          block.textContent = row.purpose;
-          if (row.is_fixed) {
-            block.classList.add('fixed');
-            block.textContent = row.user_name;
-          }
+          const user = document.createElement('strong');
+          user.className = 'timetable-booking-user';
+          user.textContent = row.user_name || '미입력';
+          const meta = document.createElement('span');
+          meta.className = 'timetable-booking-meta';
+          meta.textContent = row.people + '명 · ' + row.purpose;
+          block.append(user, meta);
+          if (row.is_fixed) block.classList.add('fixed');
+          if (item.end - item.start < 60) block.classList.add('compact');
           const description = dayLabel.format(new Date(row.starts_at)) + ' ' + time + ' ' + row.purpose + ', 사용자 ' + (row.user_name || '미입력') + ', ' + row.people + '명';
           block.setAttribute('aria-label', (row.is_fixed ? '고정 일정, ' : '') + description);
           block.setAttribute('aria-haspopup', 'dialog');
@@ -146,13 +150,14 @@ export function initializeTimetable(onChange, onSelect, isDaily = () => false, o
       updateClock();
       clockTimer = window.setInterval(updateClock, 60000);
       const key = current.from + ':' + current.days;
-      const starts = rows.map(row => {
-        const firstVisible = Math.max(new Date(row.starts_at).getTime(), new Date(current.from).getTime());
-        const local = new Date(firstVisible + OFFSET);
-        return local.getUTCHours() * 60 + local.getUTCMinutes();
-      });
-      const firstMinute = starts.length ? Math.min(...starts) : 9 * 60;
-      table.scrollTop = key === previousRange ? scroll : Math.max(0, firstMinute / 1440 * (body.offsetHeight || 1536) - 32);
+      const localNow = new Date(Date.now() + OFFSET);
+      const firstMinute = Math.floor((localNow.getUTCHours() * 60 + localNow.getUTCMinutes()) / 30) * 30;
+      const tail = document.createElement('div');
+      tail.className = 'timetable-scroll-tail';
+      tail.setAttribute('aria-hidden', 'true');
+      tail.style.height = Math.max(0, table.clientHeight - header.offsetHeight - body.offsetHeight / 48) + 'px';
+      table.append(tail);
+      table.scrollTop = key === previousRange ? scroll : firstMinute / 1440 * (body.offsetHeight || 1536);
       previousRange = key;
     }
   };
