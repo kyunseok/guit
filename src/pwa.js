@@ -1,4 +1,5 @@
 import { $ } from "./ui.js";
+import { initializeDialogDismiss } from './dialog.js';
 
 export function installationPlatform(agent = navigator) {
   if (/iPhone|iPad|iPod/.test(agent.userAgent) || (agent.platform === 'MacIntel' && agent.maxTouchPoints > 1)) return 'ios';
@@ -6,6 +7,7 @@ export function installationPlatform(agent = navigator) {
 }
 
 export async function initializePwa() {
+  initializeDialogDismiss($("install-help"));
   const platform = installationPlatform();
   const installLabel = platform === 'ios' ? '아이폰·아이패드 설치 방법' : '앱 설치';
   $("install-app").textContent = installLabel;
