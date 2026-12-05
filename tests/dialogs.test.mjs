@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { JSDOM } from 'jsdom';
+import { initializeFeedback } from '../src/feedback.js';
+import { initializePwa } from '../src/pwa.js';
+
+test('feedback and installation dialogs dismiss outside while protecting inner gestures and feedback drafts', async () => {
+  const dom = new JSDOM(await readFile(new URL('../index.html', import.meta.url), 'utf8'), { url: 'https://example.test/guit/' });
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });
+  window.matchMedia = () => ({ matches: false });
+  window.HTMLDialogElement.prototype.showModal = function() { this.open = true; };
+  window.HTMLDialogElement.prototype.close = function() { this.open = false; this.dispatchEvent(new window.Event('close')); };
+  const $ = id => document.getElementById(id);
+  const openFeedback = initializeFeedback(() => ({ feedbackList: async () => ({ rows: [], total: 0 }) }), value => value);
+  const song = { title: '테스트 곡', performance: '정기공연', sheetUrl: 'https://docs.google.com/spreadsheets/d/test/edit?gid=42' };
+  await initializePwa();
+  await openFeedback(song);
+  $('feedback-author').value = '작성자';
+  $('feedback-body').value = '작성 중인 의견';
+  $('install-app').click();
+  for (const id of ['feedback-dialog', 'install-help']) {
+    const dialog = $(id);
+    dialog.getBoundingClientRect = () => ({ left: 100, right: 400, top: 100, bottom: 400 });
+    const pointer = (type, x, target = dialog, button = 0) => target.dispatchEvent(new window.MouseEvent(type, { bubbles: true, clientX: x, clientY: x, button }));
+    assert.equal(dialog.open, true);
+    pointer('pointerdown', 150); pointer('click', 150);
+    assert.equal(dialog.open, true);
+    pointer('pointerdown', 150, dialog.querySelector('h2')); pointer('click', 50);
+    assert.equal(dialog.open, true);
+    pointer('pointerdown', 50); pointer('pointercancel', 50); pointer('click', 50);
+    assert.equal(dialog.open, true);
+    pointer('pointerdown', 50, dialog, 2); pointer('click', 50, dialog, 2);
+    assert.equal(dialog.open, true);
+    pointer('pointerdown', 50); pointer('click', 50);
+    assert.equal(dialog.open, false);
+    dialog.showModal();
+    pointer('click', 50);
+    assert.equal(dialog.open, true);
+    dialog.close();
+  }
+  await openFeedback(song);
+  assert.equal($('feedback-author').value, '작성자');
+  assert.equal($('feedback-body').value, '작성 중인 의견');
+  $('feedback-close').click();
+  assert.equal($('feedback-dialog').open, false);
+  dom.window.close();
+});

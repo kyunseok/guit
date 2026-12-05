@@ -1,4 +1,5 @@
 import { initializeReservationTimeInputs } from "./reservation-time-inputs.js";
+import { initializeDialogDismiss } from './dialog.js';
 import { initializeTimetable } from "./timetable.js";
 import { HOUR, koreaInput, koreaTime, koreaMonthRange, reservationTimes, reservationValues, reservationsOverlap } from "./reservation-rules.js";
 
@@ -14,17 +15,7 @@ export function initializeReservations(getApi) {
   let renderedKey = '', renderedSignature = '';
   const dialog = $('reservation-detail');
   $('reservation-detail-close').addEventListener('click', () => dialog.close());
-  let backdropPressed = false;
-  function outsideDialog(event) {
-    const rect = dialog.getBoundingClientRect();
-    return event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom);
-  }
-  dialog.addEventListener('pointerdown', event => { backdropPressed = outsideDialog(event); });
-  dialog.addEventListener('pointercancel', () => { backdropPressed = false; });
-  dialog.addEventListener('click', event => {
-    if (backdropPressed && outsideDialog(event)) dialog.close();
-    backdropPressed = false;
-  });
+  initializeDialogDismiss(dialog);
   const timetable = initializeTimetable(() => { if (display !== 'list') void refresh(); }, openDetail, () => display === 'day', bookSlot);
 
   function bookSlot(row) {
@@ -44,7 +35,6 @@ export function initializeReservations(getApi) {
   }
 
   function openDetail(row) {
-    backdropPressed = false;
     $('reservation-detail-content').replaceChildren(createCard(row, 'detail'));
     dialog.showModal();
   }

@@ -1,3 +1,5 @@
+import { initializeDialogDismiss } from './dialog.js';
+
 export async function feedbackKey(sheetUrl, title, group = "") {
   const url = new URL(sheetUrl);
   const sheet = url.pathname.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]+)/)?.[1];
@@ -12,6 +14,7 @@ export async function feedbackKey(sheetUrl, title, group = "") {
 export function initializeFeedback(getApi, formatDate) {
   const $ = id => document.getElementById(id);
   const dialog = $("feedback-dialog");
+  initializeDialogDismiss(dialog);
   const drafts = new Map(), submissionIds = new Map(), pending = new Set();
   let selected = null, version = 0, listRequest = 0, rows = [], trigger = null;
   function node(tag, text, className) {
